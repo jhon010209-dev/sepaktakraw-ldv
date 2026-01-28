@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Sepak-Takraw League 2026 | Admin</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+body{margin:0;font-family:Arial,sans-serif;background:#0b1c2d;color:#fff;}
+header{background:#ffb703;color:#000;padding:15px;text-align:center;font-size:22px;font-weight:bold;}
+.container{padding:15px;}
+button{padding:7px 12px;margin:3px;border:none;border-radius:6px;cursor:pointer;font-weight:bold;}
+.print-btn{background:#38b000;color:#fff;}
+.view-btn{background:#219ebc;color:#fff;}
+.delete-btn{background:#d62828;color:#fff;}
+
+table{width:100%;border-collapse:collapse;margin-top:10px;background:#fff;color:#000;}
+th,td{padding:8px;border:1px solid #ccc;text-align:center;}
+th{background:#023047;color:#fff;}
+
+.bracket{display:flex;flex-wrap:wrap;gap:15px;justify-content:center;margin-top:20px; min-height:50px;}
+.match{background:#fff;color:#000;padding:12px;border-radius:10px;width:160px;text-align:center;font-weight:bold;}
+
+.modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);}
+.modal-content{background:#fff;color:#000;width:420px;margin:10% auto;padding:15px;border-radius:10px;}
+.close{float:right;font-weight:bold;cursor:pointer;color:red;}
+
+@media print{header,button{display:none;}}
+</style>
+</head>
+<body>
+
+<header>🏐 ADMIN DASHBOARD – LOPE DE VEGA SEPAK-TAKRAW 2026</header>
+
+<div class="container">
+
+<h3>📋 Registered Sepak-Takraw Teams</h3>
+<button class="print-btn" onclick="printTeamList()">🖨️ Print Team List</button>
+<button class="print-btn" onclick="generateBracket()">🏐 Generate Opening Bracket</button>
+
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Team Name</th>
+<th>Barangay</th>
+<th>Contact</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody id="teamBody"></tbody>
+</table>
+
+<h3>🏐 Tournament Bracket</h3>
+<button class="print-btn" onclick="printBracket()">🖨️ Print Bracket Only</button>
+<div class="bracket" id="bracketBox"></div>
+
+</div>
+
+<div class="modal" id="teamModal">
+  <div class="modal-content">
+    <span class="close" onclick="closeModal()">X</span>
+    <h3 id="teamTitle"></h3>
+    <p><strong>Reference No:</strong> <span id="teamRef"></span></p>
+    <ul id="playerList"></ul>
+    <p><strong>Verified by LYDO Staff:</strong></p>
+    <div style="border:1px solid #000; height:60px; width:100%; margin-bottom:10px;"></div>
+    <button class="print-btn" onclick="printSingleTeam()">🖨️ Print This Team</button>
+  </div>
+</div>
+
+<script>
+let teams = JSON.parse(localStorage.getItem("sepakTakrawTeams")) || [];
+let selectedTeam = null;
+
+function loadTeams(){
+  const body = document.getElementById("teamBody");
+  body.innerHTML = "";
+  teams.forEach((t,i)=>{
+    body.innerHTML += `
+      <tr>
+        <td>${i+1}</td>
+        <td>${t.teamName}</td>
+        <td>${t.barangay}</td>
+        <td>${t.contact}</td>
+        <td>
+          <button class="view-btn" onclick="viewTeam(${i})">View</button>
+          <button class="delete-btn" onclick="deleteTeam(${i})">Delete</button>
+        </td>
+      </tr>
+    `;
+  });
+}
+
+function viewTeam(i){
+  selectedTeam = teams[i];
+  document.getElementById("teamTitle").innerText = selectedTeam.teamName;
+  document.getElementById("teamRef").innerText = selectedTeam.ref || "N/A";
+  const list = document.getElementById("playerList");
+  list.innerHTML = "";
+  selectedTeam.players.forEach(p=>list.innerHTML += `<li>${p}</li>`);
+  document.getElementById("teamModal").style.display="block";
+}
+
+function closeModal(){document.getElementById("teamModal").style.display="none";}
+
+function deleteTeam(i){
+  if(confirm("Delete this team?")){
+    teams.splice(i,1);
+    localStorage.setItem("sepakTakrawTeams", JSON.stringify(teams));
+    loadTeams();
+  }
+}
+
+function generateBracket(){
+  const box = document.getElementById("bracketBox");
+  box.innerHTML = "";
+  if(teams.length===0){box.innerHTML="<p>No teams yet!</p>"; return;}
+  for(let i=0;i<teams.length;i+=2){
+    const t1 = teams[i]?.teamName || "TBD";
+    const t2 = teams[i+1]?.teamName || "BYE";
+    const div = document.createElement("div");
+    div.className="match";
+    div.innerHTML=`<h4>${t1}</h4><h4>VS</h4><h4>${t2}</h4>`;
+    box.appendChild(div);
+  }
+}
+
+function printTeamList(){window.print();}
+
+function printBracket(){
+  document.querySelector("table").style.display="none";
+  window.print();
+  document.querySelector("table").style.display="";
+}
+
+function printSingleTeam(){
+  const w = window.open("","", "width=800,height=600");
+  w.document.write(`<h2>${selectedTeam.teamName}</h2>`);
+  w.document.write(`<p>Reference No: ${selectedTeam.ref || "N/A"}</p>`);
+  w.document.write(`<p>Barangay: ${selectedTeam.barangay}</p>`);
+  w.document.write(`<p>Contact: ${selectedTeam.contact}</p><ul>`);
+  selectedTeam.players.forEach(p=>w.document.write(`<li>${p}</li>`));
+  w.document.write(`<p><strong>Verified by LYDO Staff:</strong></p><div style="border:1px solid #000;height:60px;width:100%;"></div>`);
+  w.document.write("</ul>");
+  w.print();
+}
+
+loadTeams();
+</script>
+</body>
+</html>
